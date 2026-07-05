@@ -7,7 +7,7 @@
     "repositoryUrl": "https://github.com/your-name/wordpress-site.git",
     "cloudFrontPrefixListId": "pl-xxxxxxxx",
     "instanceType": "t3.micro",
-    "rootVolumeSizeGiB": 30,
+    "rootVolumeSizeGiB": 8,
     "vpcCidr": "10.20.0.0/16"
   }
 }

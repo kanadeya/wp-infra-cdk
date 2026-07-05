@@ -23,7 +23,7 @@ cd infra
 npm install
 ```
 
-`cdk.json` の context を自分の環境に合わせて変更してください。
+`cdk.json` にはコミットしてよいプレースホルダーだけを置きます。
 
 ```json
 {
@@ -33,6 +33,8 @@ npm install
   "cloudFrontPrefixListId": "pl-xxxxxxxx"
 }
 ```
+
+実環境の値は、デプロイ時にCDK contextとしてコマンドラインから渡してください。
 
 `cloudFrontPrefixListId` はデプロイ先リージョンの AWS managed prefix list `com.amazonaws.global.cloudfront.origin-facing` のIDです。
 
@@ -48,9 +50,36 @@ aws ec2 describe-managed-prefix-lists \
 
 ## デプロイ
 
+初回デプロイ前に、デプロイ先のAWSアカウント・リージョンをCDK bootstrapします。bootstrapを実行していない環境では、CDKのアセット用S3バケットやIAMロールなどが未作成のためデプロイに失敗します。
+
 ```bash
-npm run synth
-npm run deploy
+npx cdk bootstrap aws://947978601146/ap-northeast-1 \
+  -c siteDomainName=www.example.com \
+  -c certificateArn=arn:aws:acm:us-east-1:123456789012:certificate/xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx \
+  -c repositoryUrl=https://github.com/your-name/wordpress-site.git \
+  -c cloudFrontPrefixListId=pl-xxxxxxxx
+```
+
+bootstrapは同じAWSアカウント・リージョンに対して基本的に一度だけ実行します。別アカウントや別リージョンへデプロイする場合は、その環境に対して再度実行してください。
+
+まずCloudFormationテンプレートを確認します。
+
+```bash
+npm run synth -- \
+  -c siteDomainName=www.example.com \
+  -c certificateArn=arn:aws:acm:us-east-1:123456789012:certificate/xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx \
+  -c repositoryUrl=https://github.com/your-name/wordpress-site.git \
+  -c cloudFrontPrefixListId=pl-xxxxxxxx
+```
+
+問題なければデプロイします。
+
+```bash
+npm run deploy -- \
+  -c siteDomainName=www.example.com \
+  -c certificateArn=arn:aws:acm:us-east-1:123456789012:certificate/xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx \
+  -c repositoryUrl=https://github.com/your-name/wordpress-site.git \
+  -c cloudFrontPrefixListId=pl-xxxxxxxx
 ```
 
 デプロイ後、出力された `DistributionDomainName` に対して、手作業でDNSのAlias/CNAMEを設定してください。
