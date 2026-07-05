@@ -1,0 +1,13 @@
+{
+  "app": "npx ts-node --prefer-ts-exts bin/app.ts",
+  "context": {
+    "projectName": "wordpress-site",
+    "siteDomainName": "www.example.com",
+    "certificateArn": "arn:aws:acm:us-east-1:123456789012:certificate/xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx",
+    "repositoryUrl": "https://github.com/your-name/wordpress-site.git",
+    "cloudFrontPrefixListId": "pl-xxxxxxxx",
+    "instanceType": "t3.micro",
+    "rootVolumeSizeGiB": 30,
+    "vpcCidr": "10.20.0.0/16"
+  }
+}
