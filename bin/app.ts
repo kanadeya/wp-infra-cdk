@@ -30,14 +30,24 @@ function optionalNumberContext(name: string, defaultValue: number): number {
   return parsed;
 }
 
+function requiredEnv(name: string): string {
+  const value = process.env[name];
+
+  if (typeof value !== 'string' || value.trim() === '') {
+    throw new Error(`Missing required environment variable: ${name}`);
+  }
+
+  return value;
+}
+
 const projectName = app.node.tryGetContext('projectName') ?? 'wordpress-site';
 const instanceType = app.node.tryGetContext('instanceType') ?? 't3.micro';
 const vpcCidr = app.node.tryGetContext('vpcCidr') ?? '10.20.0.0/16';
 
 new WordPressSiteStack(app, 'WordPressSiteStack', {
   env: {
-    account: process.env.CDK_DEFAULT_ACCOUNT,
-    region: process.env.CDK_DEFAULT_REGION ?? 'ap-northeast-1',
+    account: requiredEnv('CDK_DEFAULT_ACCOUNT'),
+    region: requiredEnv('CDK_DEFAULT_REGION'),
   },
   projectName,
   siteDomainName: requiredContext('siteDomainName'),

@@ -36,13 +36,22 @@ npm install
 
 実環境の値は、デプロイ時にCDK contextとしてコマンドラインから渡してください。
 
+以降のコマンド例では、デプロイ先に合わせて以下を設定してから実行します。
+
+```bash
+export AWS_PROFILE=your-profile
+export AWS_REGION=ap-northeast-1
+export AWS_ACCOUNT_ID=123456789012
+```
+
 `cloudFrontPrefixListId` はデプロイ先リージョンの AWS managed prefix list `com.amazonaws.global.cloudfront.origin-facing` のIDです。
 
 確認例:
 
 ```bash
 aws ec2 describe-managed-prefix-lists \
-  --region ap-northeast-1 \
+  --region "$AWS_REGION" \
+  --profile "$AWS_PROFILE" \
   --filters Name=prefix-list-name,Values=com.amazonaws.global.cloudfront.origin-facing \
   --query 'PrefixLists[0].PrefixListId' \
   --output text
@@ -53,7 +62,8 @@ aws ec2 describe-managed-prefix-lists \
 初回デプロイ前に、デプロイ先のAWSアカウント・リージョンをCDK bootstrapします。bootstrapを実行していない環境では、CDKのアセット用S3バケットやIAMロールなどが未作成のためデプロイに失敗します。
 
 ```bash
-npx cdk bootstrap aws://947978601146/ap-northeast-1 \
+npx cdk bootstrap aws://"$AWS_ACCOUNT_ID"/"$AWS_REGION" \
+  --profile "$AWS_PROFILE" \
   -c siteDomainName=www.example.com \
   -c certificateArn=arn:aws:acm:us-east-1:123456789012:certificate/xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx \
   -c repositoryUrl=https://github.com/your-name/wordpress-site.git \
@@ -93,6 +103,34 @@ UserDataで以下を実行します。
 3. `.env.example` から `.env` を作成
 4. `WORDPRESS_PORT=80` を設定
 5. `docker compose up -d` を実行
+
+## EC2への接続
+
+EC2への管理アクセスはSSHではなく、AWS Systems Manager Session Managerを使います。Security Groupでは22番ポートを開けていないため、外部からのSSH接続はできません。
+
+Session Managerで接続するには、手元の環境にAWS CLIとSession Manager pluginが必要です。
+
+インスタンスIDを確認します。
+
+```bash
+aws ec2 describe-instances \
+  --region "$AWS_REGION" \
+  --profile "$AWS_PROFILE" \
+  --filters Name=tag:Name,Values='*' \
+  --query 'Reservations[].Instances[].{InstanceId:InstanceId,State:State.Name,Name:Tags[?Key==`Name`]|[0].Value}' \
+  --output table
+```
+
+確認したインスタンスIDを指定して接続します。
+
+```bash
+aws ssm start-session \
+  --target i-xxxxxxxxxxxxxxxxx \
+  --region "$AWS_REGION" \
+  --profile "$AWS_PROFILE"
+```
+
+接続後、管理作業でroot権限が必要な場合は `sudo` を使います。
 
 ## 注意
 
